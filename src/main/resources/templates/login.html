@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>登录 - 教务管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body class="login-page">
+<main class="login-card">
+    <section class="login-brand">
+        <div class="brand-mark">EDU</div>
+        <p>Spring Boot 综合课程设计</p>
+        <h1>教务管理系统</h1>
+        <ul>
+            <li>MySQL 数据库编程</li>
+            <li>TCP Socket 网络编程</li>
+            <li>MQTT 消息通信</li>
+            <li>Spring Boot Web 应用</li>
+        </ul>
+    </section>
+    <section class="login-form-wrap">
+        <form id="loginForm" class="login-form">
+            <p class="eyebrow">WELCOME BACK</p>
+            <h2>账号登录</h2>
+            <label>用户名
+                <input id="username" name="username" value="admin" autocomplete="username" required>
+            </label>
+            <label>密码
+                <input id="password" name="password" type="password" value="admin123"
+                       autocomplete="current-password" required>
+            </label>
+            <p id="error" class="error-text"></p>
+            <button class="primary wide" type="submit">进入系统</button>
+            <p class="form-hint">演示管理员：admin / admin123</p>
+        </form>
+    </section>
+</main>
+<script>
+document.getElementById('loginForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const button = event.currentTarget.querySelector('button');
+    const error = document.getElementById('error');
+    button.disabled = true;
+    error.textContent = '';
+    try {
+        const response = await fetch('/api/auth/login', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                username: document.getElementById('username').value,
+                password: document.getElementById('password').value
+            })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.message || '登录失败');
+        location.href = '/';
+    } catch (e) {
+        error.textContent = e.message;
+    } finally {
+        button.disabled = false;
+    }
+});
+</script>
+</body>
+</html>

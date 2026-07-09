@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>教务管理系统</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<aside class="sidebar">
+    <div class="sidebar-brand">
+        <span class="brand-mark small">EDU</span>
+        <div><strong>教务管理系统</strong><small>Spring Boot Edition</small></div>
+    </div>
+    <nav id="nav">
+        <button class="nav-item active" data-view="dashboard">数据总览</button>
+        <button class="nav-item" data-view="entities">业务管理</button>
+        <button class="nav-item" data-view="mqtt">MQTT 中心</button>
+        <button class="nav-item" data-view="network">TCP 网络服务</button>
+    </nav>
+    <div class="sidebar-foot">
+        <span th:text="${user.displayName()}">用户</span>
+        <small th:text="${user.role().displayName}">角色</small>
+        <button id="logout" class="text-button">退出登录</button>
+    </div>
+</aside>
+
+<main class="app-main">
+    <header class="topbar">
+        <div>
+            <p class="eyebrow">ACADEMIC OPERATIONS</p>
+            <h1 id="pageTitle">数据总览</h1>
+        </div>
+        <div class="status-cluster">
+            <span id="dbStatus" class="status ok">MySQL 已连接</span>
+            <span id="mqttBadge" class="status muted">MQTT 检测中</span>
+        </div>
+    </header>
+
+    <section id="view-dashboard" class="view active">
+        <div id="metricCards" class="metric-grid"></div>
+        <div class="content-grid">
+            <article class="panel chart-panel">
+                <div class="panel-head"><div><p class="eyebrow">REPORT</p><h2>课程平均成绩</h2></div></div>
+                <canvas id="scoreChart" width="900" height="360"></canvas>
+            </article>
+            <article class="panel summary-panel">
+                <p class="eyebrow">QUALITY</p>
+                <h2>教学质量摘要</h2>
+                <div class="score-ring"><strong id="averageScore">--</strong><span>总体平均分</span></div>
+                <div class="summary-row"><span>课程及格率</span><strong id="passRate">--</strong></div>
+                <button id="refreshDashboard" class="secondary wide">刷新统计</button>
+            </article>
+        </div>
+    </section>
+
+    <section id="view-entities" class="view">
+        <article class="panel">
+            <div class="panel-head entity-toolbar">
+                <div>
+                    <p class="eyebrow">DATABASE CRUD</p>
+                    <h2 id="entityTitle">业务数据管理</h2>
+                </div>
+                <div class="toolbar-actions">
+                    <select id="entitySelect"></select>
+                    <input id="keyword" placeholder="输入关键字查询">
+                    <button id="searchEntity" class="secondary">查询</button>
+                    <button id="addEntity" class="primary">新增记录</button>
+                </div>
+            </div>
+            <div class="table-wrap"><table id="entityTable"></table></div>
+        </article>
+    </section>
+
+    <section id="view-mqtt" class="view">
+        <div class="content-grid">
+            <article class="panel">
+                <p class="eyebrow">PUBLISH</p>
+                <h2>MQTT 消息发布</h2>
+                <form id="mqttForm" class="stack-form">
+                    <label>主题<input id="mqttTopic" value="academic/command/demo" required></label>
+                    <label>消息<textarea id="mqttMessage" rows="5" required>刷新教务数据</textarea></label>
+                    <button class="primary" type="submit">发布 MQTT 消息</button>
+                </form>
+                <div class="protocol-note">
+                    <strong>业务联动</strong>
+                    <p>网页增删改数据时，服务器自动向 <code>academic/events</code> 发布 JSON 事件。</p>
+                </div>
+            </article>
+            <article class="panel">
+                <div class="panel-head">
+                    <div><p class="eyebrow">SUBSCRIBE</p><h2>最近接收消息</h2></div>
+                    <button id="refreshMqtt" class="secondary">刷新</button>
+                </div>
+                <div id="mqttInfo" class="info-list"></div>
+                <div id="mqttMessages" class="message-list"></div>
+            </article>
+        </div>
+    </section>
+
+    <section id="view-network" class="view">
+        <article class="panel network-panel">
+            <p class="eyebrow">JAVA SOCKET</p>
+            <h2>TCP 命令服务器</h2>
+            <p>Spring Boot 启动时同时在 <strong>9090</strong> 端口启动多线程 Socket 服务。客户端按 UTF-8
+                一行一条命令进行通信。</p>
+            <div class="command-grid">
+                <div><code>PING</code><span>检查服务器存活，返回 PONG</span></div>
+                <div><code>STATS</code><span>读取 MySQL 并返回统计 JSON</span></div>
+                <div><code>STUDENT 20250001</code><span>按学号查询学生</span></div>
+                <div><code>QUIT</code><span>断开当前 TCP 连接</span></div>
+            </div>
+            <h3>Java 客户端演示</h3>
+            <pre>运行 com.wan.ems.network.TcpClientDemo
+输入：STATS
+输入：STUDENT 20250001</pre>
+            <h3>PowerShell 快速测试</h3>
+            <pre>$client = [Net.Sockets.TcpClient]::new('127.0.0.1', 9090)
+$stream = $client.GetStream()
+# 也可以直接运行项目提供的 TcpClientDemo</pre>
+        </article>
+    </section>
+</main>
+
+<dialog id="editorDialog">
+    <form id="editorForm">
+        <div class="dialog-head"><h2 id="dialogTitle">编辑记录</h2><button type="button" id="closeDialog">×</button></div>
+        <div id="editorFields" class="form-grid"></div>
+        <p id="editorError" class="error-text"></p>
+        <div class="dialog-actions">
+            <button type="button" class="secondary" id="cancelDialog">取消</button>
+            <button type="submit" class="primary">保存</button>
+        </div>
+    </form>
+</dialog>
+
+<div id="toast" class="toast"></div>
+<script th:inline="javascript">
+window.currentUser = {
+    username: /*[[${user.username()}]]*/ 'admin',
+    role: /*[[${user.role().name()}]]*/ 'ADMIN'
+};
+</script>
+<script th:src="@{/js/app.js}"></script>
+</body>
+</html>
